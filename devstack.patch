@@ -1,0 +1,250 @@
+diff --git a/FUTURE.rst b/FUTURE.rst
+index 11bea30f..e25dea78 100644
+--- a/FUTURE.rst
++++ b/FUTURE.rst
+@@ -108,6 +108,6 @@ installation to mitigate this.
+ ============================
+ 
+ Devstack started off as an explanation as much as an install
+-script. We would love contributions to that further enhance the
++script. We would love contributions that further enhance the
+ comments and explanations about what is happening, even if it seems a
+ little pedantic at times.
+diff --git a/README.rst b/README.rst
+index 86b85da9..6269a51c 100644
+--- a/README.rst
++++ b/README.rst
+@@ -28,9 +28,9 @@ Versions
+ The DevStack master branch generally points to trunk versions of OpenStack
+ components.  For older, stable versions, look for branches named
+ stable/[release] in the DevStack repo.  For example, you can do the
+-following to create a Zed OpenStack cloud::
++following to create a OpenStack 2026.2 cloud::
+ 
+-    git checkout stable/zed
++    git checkout stable/2026.2
+     ./stack.sh
+ 
+ You can also pick specific OpenStack project releases by setting the appropriate
+diff --git a/doc/source/configuration.rst b/doc/source/configuration.rst
+index 3cfba716..e9116d12 100644
+--- a/doc/source/configuration.rst
++++ b/doc/source/configuration.rst
+@@ -371,10 +371,6 @@ Example (Swift)::
+ 
+     SWIFT_USE_MOD_WSGI="True"
+ 
+-Example (Heat)::
+-
+-    HEAT_USE_MOD_WSGI="True"
+-
+ Libraries from Git
+ ------------------
+ 
+@@ -629,7 +625,7 @@ tests can be run as follows:
+ 
+ By default tempest is downloaded and the config file is generated, but the
+ tempest package is not installed in the system's global site-packages (the
+-package install includes installing dependences). So tempest won't run
++package install includes installing dependencies). So tempest won't run
+ outside of tox. If you would like to install it add the following to your
+ ``localrc`` section:
+ 
+@@ -726,7 +722,7 @@ it in the configuration of RegionOne.
+ Glance
+ ++++++
+ 
+-The default image size quota of 1GiB may be too small if larger images
++The default image size quota of 2GiB may be too small if larger images
+ are to be used. Change the default at setup time with:
+ 
+ ::
+@@ -802,5 +798,5 @@ Reasoning:
+   built along https://github.com/linux-on-ibm-z/docs/wiki/Building-etcd.
+ 
+ .. note:: To run *Tempest* against this *Devstack* all-in-one, you'll need
+-   to use a guest image which is smaller than 1GB when uncompressed.
++   to use a guest image which is smaller than 2GB when uncompressed.
+    The example image from above is bigger than that!
+diff --git a/doc/source/guides/devstack-with-nested-kvm.rst b/doc/source/guides/devstack-with-nested-kvm.rst
+index ba483e9e..034bee92 100644
+--- a/doc/source/guides/devstack-with-nested-kvm.rst
++++ b/doc/source/guides/devstack-with-nested-kvm.rst
+@@ -119,7 +119,7 @@ Ensure DevStack VM is Using KVM
+ Before invoking ``stack.sh`` in the VM, ensure that KVM is enabled. This
+ can be verified by checking for the presence of the file ``/dev/kvm`` in
+ your VM. If it is present, DevStack will default to using the config
+-attribute ``virt_type = kvm`` in ``/etc/nova.conf``; otherwise, it'll fall
++attribute ``virt_type = kvm`` in ``/etc/nova/nova.conf``; otherwise, it'll fall
+ back to ``virt_type=qemu``, i.e. plain QEMU emulation.
+ 
+ Optionally, to explicitly set the type of virtualization, to KVM, by the
+diff --git a/functions-common b/functions-common
+index 07905ef6..0c666797 100644
+--- a/functions-common
++++ b/functions-common
+@@ -470,7 +470,7 @@ declare -g DISTRO
+ 
+ function GetDistro {
+     GetOSVersion
+-    if [[ "$os_VENDOR" =~ (Ubuntu) || "$os_VENDOR" =~ (Debian) ]]; then
++    if [[ "$os_VENDOR" =~ (Debian|Ubuntu) ]]; then
+         # 'Everyone' refers to Ubuntu / Debian releases by
+         # the code name adjective
+         DISTRO=$os_CODENAME
+diff --git a/lib/databases/mysql b/lib/databases/mysql
+index 4def1842..a3bb1643 100644
+--- a/lib/databases/mysql
++++ b/lib/databases/mysql
+@@ -20,7 +20,7 @@ if [[ -z "$MYSQL_SERVICE_NAME" ]]; then
+     MYSQL_SERVICE_NAME=mysql
+     if is_fedora; then
+         MYSQL_SERVICE_NAME=mariadb
+-    elif [[ "$DISTRO" =~ trixie|bookworm|bullseye ]]; then
++    elif [ "$os_VENDOR" = "Debian" ]; then
+         MYSQL_SERVICE_NAME=mariadb
+     fi
+ fi
+@@ -97,7 +97,7 @@ function configure_database_mysql {
+     # See https://mariadb.org/authentication-in-mariadb-10-4/
+     local use_mariadb_socket_auth=False
+     if is_ubuntu && [ "$MYSQL_SERVICE_NAME" == "mariadb" ]; then
+-        if [[ ! "$DISTRO" =~ bookworm|bullseye ]]; then
++        if [[ ! "$DISTRO" =~ bookworm ]]; then
+             use_mariadb_socket_auth=True
+         fi
+     fi
+@@ -150,7 +150,7 @@ function configure_database_mysql {
+     # Set default db type to InnoDB
+     iniset -sudo $my_conf mysqld sql_mode TRADITIONAL
+     iniset -sudo $my_conf mysqld default-storage-engine InnoDB
+-    iniset -sudo $my_conf mysqld max_connections 1024
++    iniset -sudo $my_conf mysqld max_connections 2048
+ 
+     if [[ "$DATABASE_QUERY_LOGGING" == "True" ]]; then
+         echo_summary "Enabling MySQL query logging"
+diff --git a/lib/ldap b/lib/ldap
+index 66c2afc4..5f6b33b3 100644
+--- a/lib/ldap
++++ b/lib/ldap
+@@ -86,7 +86,7 @@ function init_ldap {
+         # a bug in OpenLDAP 2.6.7+
+         # (https://bugs.openldap.org/show_bug.cgi?id=10336) causes slapd crash
+         # after deleting nonexisting tree. It is fixed upstream, but Ubuntu is
+-        # still not having a fix in Noble. Try temporarily simly restarting the
++        # still not having a fix in Noble. Try temporarily simply restarting the
+         # process.
+         sudo service $LDAP_SERVICE_NAME restart
+     fi
+diff --git a/lib/neutron b/lib/neutron
+index 9b8d243b..4f811441 100644
+--- a/lib/neutron
++++ b/lib/neutron
+@@ -765,7 +765,7 @@ function _move_neutron_addresses_route {
+         local IP_DEL=""
+         local IP_UP=""
+         local DEFAULT_ROUTE_GW
+-        DEFAULT_ROUTE_GW=$(ip -f $af r | awk "/default.+$from_intf\s/ { print \$3; exit }")
++        DEFAULT_ROUTE_GW=$(ip -f $af r | awk "/default.+$from_intf\s/ { print \$3; exit }") # fix
+         local ADD_OVS_PORT=""
+         local DEL_OVS_PORT=""
+         local ARP_CMD=""
+diff --git a/lib/neutron_plugins/services/l3 b/lib/neutron_plugins/services/l3
+index d0a5d6b8..43a709cb 100644
+--- a/lib/neutron_plugins/services/l3
++++ b/lib/neutron_plugins/services/l3
+@@ -109,7 +109,7 @@ SUBNETPOOL_SIZE_V6=${SUBNETPOOL_SIZE_V6:-64}
+ 
+ default_v4_route_devs=$(ip -4 route | grep ^default | awk '{print $5}')
+ 
+-default_v6_route_devs=$(ip -6 route list match default table all | grep via | awk '{print $5}')
++default_v6_route_devs=$(ip -6 route list match default table all | grep via | awk '{print $5}') # fix
+ 
+ function _determine_config_l3 {
+     local opts="--config-file $NEUTRON_CONF --config-file $Q_L3_CONF_FILE"
+diff --git a/lib/nova b/lib/nova
+index 4b9742c3..7d6cd660 100644
+--- a/lib/nova
++++ b/lib/nova
+@@ -921,7 +921,7 @@ function install_nova {
+         # a websockets/html5 or flash powered VNC console for vm instances
+         NOVNC_FROM_PACKAGE=$(trueorfalse False NOVNC_FROM_PACKAGE)
+         if [ "$NOVNC_FROM_PACKAGE" = "True" ]; then
+-            # Installing novnc on Debian bullseye breaks the global pip
++            # Installing novnc on Debian breaks the global pip
+             # install. This happens because novnc pulls in distro cryptography
+             # which will be prefered by distro pip, but if anything has
+             # installed pyOpenSSL from pypi (keystone) that is not compatible
+@@ -932,7 +932,7 @@ function install_nova {
+             local novnc_packages
+             novnc_packages="novnc"
+             GetOSVersion
+-            if [[ "$os_VENDOR" = "Debian" ]] ; then
++            if [ "$os_VENDOR" = "Debian" ]; then
+                 novnc_packages="$novnc_packages python3-openssl"
+             fi
+ 
+@@ -1026,11 +1026,6 @@ function start_nova_compute {
+         iniset $NOVA_CPU_CONF os_vif_ovs ovsdb_connection "tcp:$OVSDB_SERVER_LOCAL_HOST:6640"
+     fi
+ 
+-    # Workaround bug #1939108
+-    if [[ "$VIRT_DRIVER" == "libvirt" && "$LIBVIRT_TYPE" == "qemu" ]]; then
+-        iniset $NOVA_CPU_CONF workarounds libvirt_disable_apic True
+-    fi
+-
+     if [[ "$NOVA_CPU_UUID" ]]; then
+         echo -n $NOVA_CPU_UUID > $NOVA_CONF_DIR/compute_id
+     fi
+diff --git a/lib/nova_plugins/functions-libvirt b/lib/nova_plugins/functions-libvirt
+index e421c5ba..fb4f06aa 100644
+--- a/lib/nova_plugins/functions-libvirt
++++ b/lib/nova_plugins/functions-libvirt
+@@ -100,7 +100,7 @@ function install_libvirt {
+         fi
+         #pip_install_gr <there-si-no-guestfs-in-pypi>
+ 
+-        if [[ ${DISTRO} =~ "bookworm" ]] || [[ ${DISTRO} =~ "trixie" ]]; then
++        if [ "$os_VENDOR" = "Debian" ]; then
+             # Since debian 13 spice is supported in qemu through an additional
+             # package. We also enabled backports on debian 12 which makes the
+             # same change.
+diff --git a/lib/tempest b/lib/tempest
+index b60fca1c..0de34c99 100644
+--- a/lib/tempest
++++ b/lib/tempest
+@@ -864,7 +864,7 @@ function install_tempest {
+     # NOTE(gmann): Pinning tox<4.0.0 for stable/zed and lower. Tox 4.0.0
+     # released after zed was released and has some incompatible changes
+     # and it is ok not to fix the issues caused by tox 4.0.0 in stable
+-    # beanches jobs. We can continue testing the stable/zed and lower
++    # branches jobs. We can continue testing the stable/zed and lower
+     # branches with tox<4.0.0
+     pip_install 'tox!=2.8.0,<4.0.0'
+     pushd $TEMPEST_DIR
+diff --git a/playbooks/tox/pre.yaml b/playbooks/tox/pre.yaml
+index 68d52542..f27b056f 100644
+--- a/playbooks/tox/pre.yaml
++++ b/playbooks/tox/pre.yaml
+@@ -8,7 +8,7 @@
+     # NOTE(gmann): Pinning tox<4.0.0 for stable/zed and lower. Tox 4.0.0
+     # released after zed was released and has some incompatible changes
+     # and it is ok not to fix the issues caused by tox 4.0.0 in stable
+-    # beanches jobs. We can continue testing the stable/zed and lower
++    # branches jobs. We can continue testing the stable/zed and lower
+     # branches with tox<4.0.0
+     - role: ensure-tox
+       ensure_tox_version: "<4"
+diff --git a/stack.sh b/stack.sh
+index 6e780854..66fe9eb9 100755
+--- a/stack.sh
++++ b/stack.sh
+@@ -229,7 +229,7 @@ write_devstack_version
+ 
+ # Warn users who aren't on an explicitly supported distro, but allow them to
+ # override check and attempt installation with ``FORCE=yes ./stack``
+-SUPPORTED_DISTROS="trixie|bookworm|noble|resolute|rhel9|rhel10"
++SUPPORTED_DISTROS="forky|trixie|bookworm|noble|resolute|rhel9|rhel10"
+ 
+ if [[ ! ${DISTRO} =~ $SUPPORTED_DISTROS ]]; then
+     echo "WARNING: this script has not been tested on $DISTRO"
